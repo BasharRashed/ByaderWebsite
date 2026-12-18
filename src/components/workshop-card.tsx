@@ -1,3 +1,4 @@
+import { siteImageUrl } from "@/lib/site-image";
 import { Link } from "@tanstack/react-router";
 import type { Workshop } from "@/lib/workshops";
 import { formatWorkshopDate, formatWorkshopTime } from "@/lib/workshop-schedule";
@@ -11,7 +12,7 @@ export function WorkshopCard({ workshop }: { workshop: Workshop }) {
     >
       <div className="overflow-hidden">
         <img
-          src={`/.netlify/images?url=${encodeURIComponent(workshop.image)}&w=1200&q=85`}
+          src={siteImageUrl(workshop.image)}
           alt={workshop.title}
           loading="lazy"
           width={1024}

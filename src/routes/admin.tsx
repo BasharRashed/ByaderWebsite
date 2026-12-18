@@ -45,6 +45,8 @@ import {
   type BookingStatus,
 } from "@/lib/admin.functions";
 import { ContactsSection } from "@/components/admin-contacts";
+import { ChangePasswordButton, RegisterScreen, StaffButtons } from "@/components/admin-staff";
+import { adminGetRole } from "@/lib/admin.functions";
 import { SECTION_LIMIT, SearchBox, ShowAllLink, useSelection, SelectAllCheckbox, RowCheckbox, BulkDeleteBar, ExportButton, type AdminView } from "@/components/admin-list-tools";
 
 const ADMIN_VIEWS: AdminView[] = ["workshops", "completed", "bookings", "contacts"];
@@ -75,6 +77,7 @@ const STORAGE_KEY = "albaydar-admin";
 
 function AdminPage() {
   const [creds, setCreds] = useState<Credentials | null>(null);
+  const [registering, setRegistering] = useState(false);
 
   useEffect(() => {
     const saved = sessionStorage.getItem(STORAGE_KEY);
@@ -97,11 +100,17 @@ function AdminPage() {
     setCreds(null);
   }
 
-  if (!creds) return <LoginScreen onAuthed={handleAuthed} />;
-  return <Dashboard creds={creds} onSignOut={handleSignOut} />;
+  if (!creds) {
+    return registering ? (
+      <RegisterScreen onBack={() => setRegistering(false)} />
+    ) : (
+      <LoginScreen onAuthed={handleAuthed} onRegister={() => setRegistering(true)} />
+    );
+  }
+  return <Dashboard creds={creds} onSignOut={handleSignOut} onCredsChanged={handleAuthed} />;
 }
 
-function LoginScreen({ onAuthed }: { onAuthed: (creds: Credentials) => void }) {
+function LoginScreen({ onAuthed, onRegister }: { onAuthed: (creds: Credentials) => void; onRegister: () => void }) {
   const login = useServerFn(adminLogin);
   const mutation = useMutation({
     mutationFn: async (values: Credentials) => {
@@ -154,16 +163,21 @@ function LoginScreen({ onAuthed }: { onAuthed: (creds: Credentials) => void }) {
         </Button>
         {mutation.isError || mutation.data === false ? (
           <p role="alert" className="mt-4 text-sm text-warning">
-            بيانات الدخول غير صحيحة، حاول مرة أخرى.
+            بيانات الدخول غير صحيحة أو أن الحساب بانتظار موافقة المدير.
           </p>
         ) : null}
+        <button type="button" onClick={onRegister} className="mt-4 w-full text-sm text-muted-foreground underline">
+          عامل جديد؟ إنشاء حساب
+        </button>
       </form>
     </div>
   );
 }
 
-function Dashboard({ creds, onSignOut }: { creds: Credentials; onSignOut: () => void }) {
+function Dashboard({ creds, onSignOut, onCredsChanged }: { creds: Credentials; onSignOut: () => void; onCredsChanged: (c: Credentials) => void }) {
   const queryClient = useQueryClient();
+  const getRole = useServerFn(adminGetRole);
+  const roleQuery = useQuery({ queryKey: ["admin", "role", creds.username], queryFn: () => getRole({ data: creds }) });
   const listWorkshops = useServerFn(adminListWorkshops);
   const listBookings = useServerFn(adminListBookings);
   const deleteWorkshop = useServerFn(adminDeleteWorkshop);
@@ -293,7 +307,9 @@ function Dashboard({ creds, onSignOut }: { creds: Credentials; onSignOut: () => 
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-4 sm:px-6">
           <h1 className="font-display text-3xl text-primary">لوحة إدارة البيدر</h1>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            {roleQuery.data?.role === "admin" ? <StaffButtons creds={creds} /> : null}
+            <ChangePasswordButton creds={creds} onChanged={onCredsChanged} />
             <Button variant="ghost" size="sm" onClick={onSignOut}>
               تسجيل الخروج
             </Button>
@@ -791,7 +807,7 @@ function WorkshopDialog({
               <Label htmlFor="workshop-image">صورة الورشة</Label>
               <label htmlFor="workshop-image" className="flex min-h-32 cursor-pointer items-center justify-center overflow-hidden rounded-md border border-dashed border-border bg-muted/40 transition-colors hover:border-accent">
                 {imagePreview ? (
-                  <img src={`/.netlify/images?url=${encodeURIComponent(imagePreview)}&w=1200&q=85`} alt="معاينة صورة الورشة" className="aspect-[4/3] max-h-56 w-full object-cover" />
+                  <img src={imagePreview} alt="معاينة صورة الورشة" className="aspect-[4/3] max-h-56 w-full object-cover" />
                 ) : (
                   <span className="flex flex-col items-center gap-2 text-sm text-muted-foreground"><ImagePlus className="size-6" aria-hidden="true" />اختر صورة</span>
                 )}

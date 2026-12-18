@@ -362,3 +362,104 @@ export const adminSetWorkshopCompleted = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { ok: true };
   });
+
+// ---------- Staff accounts (main admin + workers) ----------
+
+type RpcClient = {
+  rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: unknown; error: { message: string } | null }>;
+};
+
+async function staffRole(creds: Credentials): Promise<"admin" | "worker" | null> {
+  const supabase = (await admin()) as unknown as RpcClient;
+  const { data, error } = await supabase.rpc("get_staff_role", {
+    _username: creds.username,
+    _password: creds.password,
+  });
+  if (error) throw new Error(error.message);
+  return data === "admin" || data === "worker" ? data : null;
+}
+
+async function assertMainAdmin(creds: Credentials) {
+  if ((await staffRole(creds)) !== "admin") throw new Error("هذه الصلاحية مخصّصة للمدير الرئيسي فقط");
+}
+
+export const adminGetRole = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) => credentials.parse(data))
+  .handler(async ({ data }) => ({ role: await staffRole(data) }));
+
+export const registerWorker = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) =>
+    z.object({
+      first_name: z.string().trim().min(1).max(50),
+      last_name: z.string().trim().min(1).max(50),
+      username: z.string().trim().min(3).max(40).regex(/^[A-Za-z0-9._-]+$/),
+      password: z.string().min(8).max(100),
+    }).parse(data),
+  )
+  .handler(async ({ data }) => {
+    const supabase = (await admin()) as unknown as RpcClient;
+    const { error } = await supabase.rpc("register_worker", {
+      _first_name: data.first_name,
+      _last_name: data.last_name,
+      _username: data.username,
+      _password: data.password,
+    });
+    if (error) {
+      if (error.message.includes("USERNAME_TAKEN")) return { ok: false, message: "اسم المستخدم مستخدم مسبقاً" };
+      throw new Error(error.message);
+    }
+    return { ok: true, message: "" };
+  });
+
+export const changeStaffPassword = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) =>
+    credentials.extend({ new_password: z.string().min(8).max(100) }).parse(data),
+  )
+  .handler(async ({ data }) => {
+    const supabase = (await admin()) as unknown as RpcClient;
+    const { data: ok, error } = await supabase.rpc("change_staff_password", {
+      _username: data.username,
+      _old_password: data.password,
+      _new_password: data.new_password,
+    });
+    if (error) throw new Error(error.message);
+    return { ok: ok === true };
+  });
+
+export type StaffMember = {
+  id: string;
+  username: string;
+  first_name: string;
+  last_name: string;
+  status: "pending" | "approved";
+  created_at: string;
+};
+
+export const adminListStaff = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) => credentials.parse(data))
+  .handler(async ({ data }): Promise<StaffMember[]> => {
+    await assertMainAdmin(data);
+    const supabase = await admin();
+    const { data: rows, error } = await supabase
+      .from("admin_users")
+      .select("id, username, first_name, last_name, status, created_at")
+      .eq("role", "worker")
+      .order("created_at", { ascending: false });
+    if (error) throw new Error(error.message);
+    return (rows ?? []) as unknown as StaffMember[];
+  });
+
+export const adminReviewWorker = createServerFn({ method: "POST" })
+  .inputValidator((data: unknown) =>
+    credentials.extend({ id: z.string().uuid(), action: z.enum(["approve", "reject", "remove"]) }).parse(data),
+  )
+  .handler(async ({ data }) => {
+    await assertMainAdmin(data);
+    const supabase = await admin();
+    const query = data.action === "approve"
+      ? supabase.from("admin_users").update({ status: "approved" } as never).eq("id", data.id).eq("role", "worker")
+      : supabase.from("admin_users").delete().eq("id", data.id).eq("role", "worker");
+    const { error } = await query;
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  });

@@ -10,27 +10,39 @@ export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5"
+    PostgrestVersion: "14.17"
   }
   public: {
     Tables: {
       admin_users: {
         Row: {
           created_at: string
+          first_name: string
           id: string
+          last_name: string
           password_hash: string
+          role: string
+          status: string
           username: string
         }
         Insert: {
           created_at?: string
+          first_name?: string
           id?: string
+          last_name?: string
           password_hash: string
+          role?: string
+          status?: string
           username: string
         }
         Update: {
           created_at?: string
+          first_name?: string
           id?: string
+          last_name?: string
           password_hash?: string
+          role?: string
+          status?: string
           username?: string
         }
         Relationships: []
@@ -172,6 +184,27 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      change_staff_password: {
+        Args: {
+          _new_password: string
+          _old_password: string
+          _username: string
+        }
+        Returns: boolean
+      }
+      get_staff_role: {
+        Args: { _password: string; _username: string }
+        Returns: string
+      }
+      register_worker: {
+        Args: {
+          _first_name: string
+          _last_name: string
+          _password: string
+          _username: string
+        }
+        Returns: undefined
+      }
       set_admin_password: {
         Args: { _password: string; _username: string }
         Returns: undefined

@@ -1,0 +1,52 @@
+{
+  "name": "baydar",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx server/main.ts",
+    "build": "tsc --noEmit && vite build",
+    "start": "tsx server/main.ts --production",
+    "test": "tsx --test tests/*.test.ts",
+    "media": "node scripts/media.mjs",
+    "journeys": "tsx tests/journeys.ts",
+    "preview:check": "node scripts/preview.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/noto-sans-arabic": "^5",
+    "@fontsource/amiri": "^5",
+    "@photo-sphere-viewer/core": "^5",
+    "@photo-sphere-viewer/markers-plugin": "^5",
+    "@sentry/react": "^10",
+    "@supabase/supabase-js": "^2",
+    "@tanstack/react-router": "^1",
+    "dotenv": "^17",
+    "exceljs": "^4",
+    "express": "^5",
+    "express-rate-limit": "^8",
+    "gsap": "^3",
+    "lucide-react": "^0.577",
+    "react": "^19",
+    "react-dom": "^19",
+    "react-icons": "^5",
+    "three": "^0.185.1",
+    "tsx": "^4",
+    "zod": "^4"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3",
+    "@types/express": "^5",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/three": "^0.185.0",
+    "@vitejs/plugin-react": "^5",
+    "playwright-core": "^1",
+    "prettier": "^3",
+    "sharp": "^0.34",
+    "typescript": "^5.9",
+    "vite": "^7"
+  },
+  "optionalDependencies": {
+    "@ffmpeg-installer/win32-x64": "^4"
+  }
+}

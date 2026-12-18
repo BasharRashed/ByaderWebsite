@@ -1,23 +1,25 @@
 @import "tailwindcss";
 @source "../src";
 @import "tw-animate-css";
+@import "@photo-sphere-viewer/core/index.css";
+@import "@photo-sphere-viewer/markers-plugin/index.css";
 
 @font-face {
   font-family: "The Year of Handicrafts";
-  src: url("/src/assets/TheYearofHandicrafts-Regular.otf") format("opentype");
+  src: url("./assets/TheYearofHandicrafts-Regular.otf") format("opentype");
   font-display: swap;
 }
 
 @font-face {
   font-family: "The Year of Handicrafts";
-  src: url("/assets/TheYearofHandicrafts-Bold.otf") format("opentype");
+  src: url("./assets/TheYearofHandicrafts-Bold.otf") format("opentype");
   font-display: swap;
   font-weight: 700;
 }
 
 @font-face {
   font-family: "Lifta";
-  src: url("/src/assets/Liftaswashfixed-Regular.otf") format("opentype");
+  src: url("./assets/Liftaswashfixed-Regular.otf") format("opentype");
   font-display: swap;
 }
 
